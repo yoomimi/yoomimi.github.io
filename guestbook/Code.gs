@@ -37,6 +37,13 @@ function clean_(s, max) {
   return Array.from(s).slice(0, max).join('');
 }
 
+// Sheets parses a written value the way it parses typing: "=..." becomes a formula
+// ("=)" shows #ERROR!, "=D2" shows another row's text). A leading apostrophe keeps the
+// text exactly as written; it is not part of the cell value read back by getValues().
+function asText_(s) {
+  return s ? "'" + s : '';
+}
+
 function hasLink_(s) {
   return /https?:\/\/|www\./i.test(s);
 }
@@ -94,7 +101,7 @@ function sign_(body) {
   if (!lock.tryLock(5000)) return json_({ ok: false, error: 'busy' });
   try {
     var id = Utilities.getUuid();
-    sheet_().appendRow([id, new Date(), name, message, '', '']);
+    sheet_().appendRow([id, new Date(), asText_(name), asText_(message), '', '']);
     notify_(name, message);
     return json_({ ok: true, id: id });
   } finally {
@@ -171,7 +178,7 @@ function owner_(body) {
     if (String(rows[i][0]) !== String(body.id)) continue;
     var rowNum = i + 1;
     if (body.action === 'reply') {
-      sh.getRange(rowNum, 5).setValue(clean_(body.reply, MAX_REPLY));
+      sh.getRange(rowNum, 5).setValue(asText_(clean_(body.reply, MAX_REPLY)));
       return json_({ ok: true });
     }
     if (body.action === 'delete') {
